@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>(() => { try { const p = JSON.parse(localStorage.getItem("tools-a11y") || localStorage.getItem("cv-a11y") || "{}"); for (const k of ["text","contrast","readable","links","cursor","motion","guide","libras"]) if (typeof p[k] === "string" && /^[a-z0-9]+$/.test(p[k])) document.documentElement.dataset[k] = p[k]; } catch {} })();</script>
+    <title>Declaração de acessibilidade — telinha</title>
+    <meta name="description" content="O que a página do telinha faz para ser usada por pessoas com deficiência, o painel de acessibilidade e como avisar de um problema." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://caiqueazevedo.github.io/telinha/acessibilidade/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="telinha" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Declaração de acessibilidade — telinha" />
+    <meta property="og:description" content="O que a página do telinha faz para ser usada por pessoas com deficiência, o painel de acessibilidade e como avisar de um problema." />
+    <meta property="og:url" content="https://caiqueazevedo.github.io/telinha/acessibilidade/" />
+    <meta property="og:image" content="https://caiqueazevedo.github.io/telinha/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo do telinha ao lado do texto: gravador de tela para Windows." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Declaração de acessibilidade — telinha" />
+    <meta name="twitter:description" content="O que a página do telinha faz para ser usada por pessoas com deficiência, o painel de acessibilidade e como avisar de um problema." />
+    <meta name="twitter:image" content="https://caiqueazevedo.github.io/telinha/og.png" />
+    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="../telinha.svg" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="module" src="../a11y.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "telinha", "item": "https://caiqueazevedo.github.io/telinha/" },
+          { "@type": "ListItem", "position": 2, "name": "Declaração de acessibilidade", "item": "https://caiqueazevedo.github.io/telinha/acessibilidade/" }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Pular para o conteúdo</a>
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="telinha, página inicial">
+        <img src="../telinha.svg" alt="" width="32" height="32" />
+        <span>telinha</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Principal">
+        <a class="topbar-link" href="../#download">Baixar</a>
+        <button type="button" class="a11y-open" aria-haspopup="dialog" data-a11y-open>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none" /><path d="M5 8.5l7 1.5 7-1.5M12 10v5l-3.5 6.5M12 15l3.5 6.5" /></svg>
+          <span class="a11y-open-label">Acessibilidade</span>
+        </button>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <article class="prose">
+        <h1>Declaração de acessibilidade</h1>
+        <p class="muted">Atualizada em 8 de novembro de 2026.</p>
+        <p>
+          Queremos que qualquer pessoa consiga conhecer e baixar o telinha, inclusive quem usa leitor de
+          tela, teclado, ampliação ou Libras. A meta é seguir as Diretrizes de Acessibilidade para
+          Conteúdo Web (WCAG) 2.2, nível AA, nesta página.
+        </p>
+
+        <h2>Painel de acessibilidade</h2>
+        <p>O botão "Acessibilidade", no topo da página, abre um painel em que você pode:</p>
+        <ul>
+          <li>aumentar o texto para 115, 130 ou 150%;</li>
+          <li>ligar o alto contraste (7:1);</li>
+          <li>trocar para uma fonte própria para leitura, que ajuda com dislexia e baixa visão;</li>
+          <li>sublinhar todos os links, aumentar o cursor e pausar animações;</li>
+          <li>usar uma guia de leitura que acompanha o mouse;</li>
+          <li>mostrar o tradutor VLibras, de português para Libras.</li>
+        </ul>
+        <p>
+          As escolhas ficam salvas só neste aparelho (chave <code>tools-a11y</code>, no armazenamento do
+          navegador) e são as mesmas do tools.codes. O VLibras é um serviço do governo federal e só é
+          carregado se você ligar a opção.
+        </p>
+
+        <h2>O que já foi feito</h2>
+        <ul>
+          <li>Link "Pular para o conteúdo" no início de cada página.</li>
+          <li>Tudo funciona pelo teclado, com foco sempre visível.</li>
+          <li>Textos e botões com contraste mínimo de 4,5:1 nos temas claro e escuro.</li>
+          <li>Ícones decorativos escondidos dos leitores de tela; imagens com texto alternativo.</li>
+          <li>Tamanhos em <code>rem</code>, para respeitar o zoom e o tamanho de fonte do navegador.</li>
+          <li>Animações desligadas quando o sistema pede movimento reduzido.</li>
+        </ul>
+
+        <h2>Limitações conhecidas</h2>
+        <ul>
+          <li>
+            Esta declaração cobre a página de download. O aplicativo telinha, instalado no Windows, ainda
+            não passou por uma revisão completa de acessibilidade.
+          </li>
+          <li>O instalador e o aviso do Windows SmartScreen seguem o idioma e o visual do Windows.</li>
+        </ul>
+
+        <h2>Encontrou um problema?</h2>
+        <p>
+          Abra uma issue em
+          <a href="https://github.com/caiqueazevedo/telinha/issues">github.com/caiqueazevedo/telinha/issues</a>
+          contando a página, o que tentou fazer e, se puder, o navegador e a tecnologia assistiva que usa.
+        </p>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <img src="../telinha.svg" alt="" width="20" height="20" />
+      <span>telinha · gravador de tela para Windows</span>
+      <a href="./" aria-current="page">Declaração de acessibilidade</a>
+    </footer>
+
+    <dialog class="dlg a11y" aria-labelledby="a11y-title" data-a11y>
+      <form method="dialog" data-a11y-form>
+        <button type="submit" class="dlg-x" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <h2 id="a11y-title">Acessibilidade</h2>
+        <p class="muted">Ajuste o site do seu jeito. Fica salvo só neste aparelho.</p>
+        <fieldset class="a11y-size">
+          <legend>Tamanho do texto</legend>
+          <div class="a11y-sizes">
+            <label><input type="radio" name="text" value="100" /> 100%</label>
+            <label><input type="radio" name="text" value="115" /> 115%</label>
+            <label><input type="radio" name="text" value="130" /> 130%</label>
+            <label><input type="radio" name="text" value="150" /> 150%</label>
+          </div>
+        </fieldset>
+        <fieldset class="a11y-opts">
+          <legend class="sr-only">Opções</legend>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-contrast" name="contrast" value="high" />
+            <label for="a11y-contrast">Alto contraste</label>
+          </div>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-readable" name="readable" value="on" aria-describedby="a11y-readable-hint" />
+            <label for="a11y-readable">Fonte para leitura</label>
+            <p class="a11y-hint" id="a11y-readable-hint">Atkinson Hyperlegible, com mais espaço entre letras e linhas. Ajuda com dislexia e baixa visão.</p>
+          </div>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-links" name="links" value="underline" />
+            <label for="a11y-links">Sublinhar links</label>
+          </div>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-cursor" name="cursor" value="big" />
+            <label for="a11y-cursor">Cursor grande</label>
+          </div>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-motion" name="motion" value="off" aria-describedby="a11y-motion-hint" />
+            <label for="a11y-motion">Pausar animações</label>
+            <p class="a11y-hint" id="a11y-motion-hint">Desliga transições e rolagem suave.</p>
+          </div>
+          <div class="a11y-opt">
+            <input type="checkbox" id="a11y-guide" name="guide" value="on" aria-describedby="a11y-guide-hint" />
+            <label for="a11y-guide">Guia de leitura</label>
+            <p class="a11y-hint" id="a11y-guide-hint">Uma faixa que acompanha o mouse ou o elemento em foco.</p>
+          </div>
+          <div class="a11y-opt a11y-libras">
+            <input type="checkbox" id="a11y-libras" name="libras" value="on" aria-describedby="a11y-libras-hint" />
+            <label for="a11y-libras">Tradução para Libras (VLibras)</label>
+            <p class="a11y-hint" id="a11y-libras-hint">Mostra o tradutor VLibras. Ao ligar, o site carrega o serviço do governo federal (gov.br).</p>
+          </div>
+        </fieldset>
+        <div class="dlg-actions">
+          <button type="button" class="btn btn-ghost" data-a11y-reset>Restaurar padrão</button>
+          <button type="submit" class="btn btn-primary dlg-close">Fechar</button>
+        </div>
+        <p class="a11y-more"><a href="../acessibilidade/">Declaração de acessibilidade</a></p>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /downloads/
+
+Sitemap: https://caiqueazevedo.github.io/telinha/sitemap.xml
