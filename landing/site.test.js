@@ -104,10 +104,9 @@ describe("crawler files", () => {
     expect(locs).toEqual(PAGES.map((page) => page.url));
   });
 
-  it("points robots.txt to the sitemap and keeps installers out of the index", () => {
-    const robots = read("robots.txt");
-    expect(robots).toContain(`Sitemap: ${release.siteUrl}sitemap.xml`);
-    expect(robots).toContain("Disallow: /downloads/");
+  it("lives under tools.codes, whose root robots.txt is the only one crawlers read", () => {
+    expect(new URL(release.siteUrl).pathname).toBe("/telinha/");
+    expect(existsSync(new URL("robots.txt", import.meta.url))).toBe(false);
   });
 
   it("ships a manifest whose icons exist", () => {

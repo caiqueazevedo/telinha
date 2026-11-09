@@ -2,7 +2,7 @@ export const release = {
   productName: "Telinha",
   version: "1.0.0",
   repo: "caiqueazevedo/telinha",
-  siteUrl: "https://caiqueazevedo.github.io/telinha/",
+  siteUrl: "https://tools.codes/telinha/",
 };
 
 export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
