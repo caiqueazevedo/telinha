@@ -3,14 +3,15 @@ use std::time::Instant;
 
 use windows_capture::capture::{Context, GraphicsCaptureApiHandler};
 use windows_capture::encoder::{
-    AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder, VideoSettingsSubType,
+    AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder,
+    VideoSettingsSubType,
 };
 use windows_capture::frame::Frame;
 use windows_capture::graphics_capture_api::InternalCaptureControl;
 use windows_capture::monitor::Monitor;
 use windows_capture::settings::{
-    ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings, MinimumUpdateIntervalSettings,
-    SecondaryWindowSettings, Settings,
+    ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings,
+    MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings,
 };
 
 const SAMPLE_RATE: u64 = 48_000;
@@ -31,15 +32,28 @@ impl GraphicsCaptureApiHandler for Spike {
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
         let (w, h, path) = ctx.flags;
         let encoder = VideoEncoder::new(
-            VideoSettingsBuilder::new(w, h).sub_type(VideoSettingsSubType::H264).frame_rate(30),
+            VideoSettingsBuilder::new(w, h)
+                .sub_type(VideoSettingsSubType::H264)
+                .frame_rate(30),
             AudioSettingsBuilder::new(),
             ContainerSettingsBuilder::new(),
             path,
         )?;
-        Ok(Self { encoder: Some(encoder), start: Instant::now(), samples_sent: 0, frames: 0, first_ts: None, last_ts: 0 })
+        Ok(Self {
+            encoder: Some(encoder),
+            start: Instant::now(),
+            samples_sent: 0,
+            frames: 0,
+            first_ts: None,
+            last_ts: 0,
+        })
     }
 
-    fn on_frame_arrived(&mut self, frame: &mut Frame, control: InternalCaptureControl) -> Result<(), Self::Error> {
+    fn on_frame_arrived(
+        &mut self,
+        frame: &mut Frame,
+        control: InternalCaptureControl,
+    ) -> Result<(), Self::Error> {
         let encoder = self.encoder.as_mut().unwrap();
         encoder.send_frame(frame)?;
         let ts = frame.timestamp()?.Duration;
@@ -51,7 +65,9 @@ impl GraphicsCaptureApiHandler for Spike {
         if due > self.samples_sent {
             let mut pcm = Vec::with_capacity(((due - self.samples_sent) * 4) as usize);
             for n in self.samples_sent..due {
-                let v = ((n as f32 * 440.0 / SAMPLE_RATE as f32 * TAU).sin() * 0.3 * i16::MAX as f32) as i16;
+                let v = ((n as f32 * 440.0 / SAMPLE_RATE as f32 * TAU).sin()
+                    * 0.3
+                    * i16::MAX as f32) as i16;
                 pcm.extend_from_slice(&v.to_le_bytes());
                 pcm.extend_from_slice(&v.to_le_bytes());
             }
@@ -60,7 +76,13 @@ impl GraphicsCaptureApiHandler for Spike {
         }
 
         if self.start.elapsed().as_secs() >= 5 {
-            println!("frames={} samples={} ts_span={}ms wall={:?}", self.frames, self.samples_sent, (self.last_ts - self.first_ts.unwrap()) / 10_000, self.start.elapsed());
+            println!(
+                "frames={} samples={} ts_span={}ms wall={:?}",
+                self.frames,
+                self.samples_sent,
+                (self.last_ts - self.first_ts.unwrap()) / 10_000,
+                self.start.elapsed()
+            );
             self.encoder.take().unwrap().finish()?;
             println!("finished at {:?}", self.start.elapsed());
             control.stop();

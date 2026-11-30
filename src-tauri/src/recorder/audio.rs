@@ -28,7 +28,12 @@ fn samples(duration: Duration) -> usize {
 }
 
 fn new_queue() -> Queue {
-    let buffer = JitterBuffer::new(OUTPUT_CHANNELS, samples(JITTER_TARGET), samples(JITTER_TOLERANCE), samples(JITTER_MAX));
+    let buffer = JitterBuffer::new(
+        OUTPUT_CHANNELS,
+        samples(JITTER_TARGET),
+        samples(JITTER_TOLERANCE),
+        samples(JITTER_MAX),
+    );
     Arc::new(Mutex::new(buffer))
 }
 
@@ -40,10 +45,18 @@ struct Source {
 
 fn open(device_id: &str, loopback: bool, gain: f32) -> Result<Source, String> {
     let host = cpal::default_host();
-    let id = device_id.parse().map_err(|_| format!("Dispositivo de áudio inválido: {device_id}"))?;
-    let device = host.device_by_id(&id).ok_or("Dispositivo de áudio não encontrado.")?;
-    let supported = if loopback { device.default_output_config() } else { device.default_input_config() }
-        .map_err(|e| format!("Formato de áudio indisponível: {e}"))?;
+    let id = device_id
+        .parse()
+        .map_err(|_| format!("Dispositivo de áudio inválido: {device_id}"))?;
+    let device = host
+        .device_by_id(&id)
+        .ok_or("Dispositivo de áudio não encontrado.")?;
+    let supported = if loopback {
+        device.default_output_config()
+    } else {
+        device.default_input_config()
+    }
+    .map_err(|e| format!("Formato de áudio indisponível: {e}"))?;
     let queue = new_queue();
     let config = supported.config();
     let stream = match supported.sample_format() {
@@ -54,11 +67,21 @@ fn open(device_id: &str, loopback: bool, gain: f32) -> Result<Source, String> {
         other => return Err(format!("Formato de amostra não suportado: {other}")),
     }
     .map_err(|e| format!("Falha ao abrir o áudio: {e}"))?;
-    stream.play().map_err(|e| format!("Falha ao iniciar o áudio: {e}"))?;
-    Ok(Source { queue, gain, _stream: stream })
+    stream
+        .play()
+        .map_err(|e| format!("Falha ao iniciar o áudio: {e}"))?;
+    Ok(Source {
+        queue,
+        gain,
+        _stream: stream,
+    })
 }
 
-fn build<T>(device: &cpal::Device, config: cpal::StreamConfig, queue: Queue) -> Result<cpal::Stream, cpal::Error>
+fn build<T>(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    queue: Queue,
+) -> Result<cpal::Stream, cpal::Error>
 where
     T: SizedSample,
     f32: FromSample<T>,
@@ -81,14 +104,18 @@ where
     )
 }
 
-
 pub struct AudioCapture {
     stop: Arc<AtomicBool>,
     thread: JoinHandle<Result<(), String>>,
 }
 
 impl AudioCapture {
-    pub fn start(mic: Option<String>, system: Option<String>, clock: VideoClock, sink: Sink) -> Result<Self, String> {
+    pub fn start(
+        mic: Option<String>,
+        system: Option<String>,
+        clock: VideoClock,
+        sink: Sink,
+    ) -> Result<Self, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
         let thread_stop = stop.clone();
@@ -110,17 +137,26 @@ impl AudioCapture {
             };
             run_mixer(&sources, &clock, &thread_stop, sink)
         });
-        ready_rx.recv().map_err(|_| "Thread de áudio encerrou inesperadamente.".to_string())??;
+        ready_rx
+            .recv()
+            .map_err(|_| "Thread de áudio encerrou inesperadamente.".to_string())??;
         Ok(Self { stop, thread })
     }
 
     pub fn stop(self) -> Result<(), String> {
         self.stop.store(true, Ordering::Relaxed);
-        self.thread.join().map_err(|_| "Thread de áudio falhou.".to_string())?
+        self.thread
+            .join()
+            .map_err(|_| "Thread de áudio falhou.".to_string())?
     }
 }
 
-fn run_mixer(sources: &[Source], clock: &OnceLock<Instant>, stop: &AtomicBool, mut sink: Sink) -> Result<(), String> {
+fn run_mixer(
+    sources: &[Source],
+    clock: &OnceLock<Instant>,
+    stop: &AtomicBool,
+    mut sink: Sink,
+) -> Result<(), String> {
     let mut sent_frames: u64 = 0;
     let mut tracks: Vec<Vec<f32>> = vec![Vec::new(); sources.len()];
     let mut pcm = Vec::new();
@@ -129,14 +165,18 @@ fn run_mixer(sources: &[Source], clock: &OnceLock<Instant>, stop: &AtomicBool, m
         match clock.get() {
             None => sources.iter().for_each(|s| s.queue.lock().clear()),
             Some(start) => {
-                let due_frames = start.elapsed().as_nanos() as u64 * u64::from(OUTPUT_RATE) / 1_000_000_000;
+                let due_frames =
+                    start.elapsed().as_nanos() as u64 * u64::from(OUTPUT_RATE) / 1_000_000_000;
                 let samples = (due_frames.saturating_sub(sent_frames)) as usize * OUTPUT_CHANNELS;
                 if samples > 0 {
                     for (source, track) in sources.iter().zip(tracks.iter_mut()) {
                         source.queue.lock().pull(samples, track);
                     }
-                    let inputs: Vec<(&[f32], f32)> =
-                        sources.iter().zip(&tracks).map(|(s, t)| (t.as_slice(), s.gain)).collect();
+                    let inputs: Vec<(&[f32], f32)> = sources
+                        .iter()
+                        .zip(&tracks)
+                        .map(|(s, t)| (t.as_slice(), s.gain))
+                        .collect();
                     mix::mix_to_pcm16(&inputs, samples, &mut pcm);
                     sink(&pcm)?;
                     sent_frames = due_frames;

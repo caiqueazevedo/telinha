@@ -4,7 +4,11 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "phase", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "phase",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum Phase {
     Idle,
     Recording { started_at_ms: i64, path: PathBuf },
@@ -43,13 +47,21 @@ pub struct Machine {
 
 impl Default for Machine {
     fn default() -> Self {
-        Self { phase: Phase::Idle, last_recording: None, error: None }
+        Self {
+            phase: Phase::Idle,
+            last_recording: None,
+            error: None,
+        }
     }
 }
 
 impl Machine {
     pub fn status(&self) -> Status {
-        Status { phase: self.phase.clone(), last_recording: self.last_recording.clone(), error: self.error.clone() }
+        Status {
+            phase: self.phase.clone(),
+            last_recording: self.last_recording.clone(),
+            error: self.error.clone(),
+        }
     }
 
     pub fn is_idle(&self) -> bool {
@@ -60,7 +72,10 @@ impl Machine {
         if !self.is_idle() {
             return Err(TransitionError::AlreadyRecording);
         }
-        self.phase = Phase::Recording { started_at_ms: now_ms, path };
+        self.phase = Phase::Recording {
+            started_at_ms: now_ms,
+            path,
+        };
         self.error = None;
         Ok(())
     }
@@ -102,25 +117,42 @@ mod tests {
     #[test]
     fn start_from_idle_enters_recording() {
         let machine = recording();
-        assert_eq!(machine.status().phase, Phase::Recording { started_at_ms: 1_000, path: "a.mp4".into() });
+        assert_eq!(
+            machine.status().phase,
+            Phase::Recording {
+                started_at_ms: 1_000,
+                path: "a.mp4".into()
+            }
+        );
     }
 
     #[test]
     fn double_start_is_rejected() {
         let mut machine = recording();
-        assert_eq!(machine.start("b.mp4".into(), 2_000), Err(TransitionError::AlreadyRecording));
+        assert_eq!(
+            machine.start("b.mp4".into(), 2_000),
+            Err(TransitionError::AlreadyRecording)
+        );
     }
 
     #[test]
     fn stop_without_recording_is_rejected() {
-        assert_eq!(Machine::default().begin_stop(), Err(TransitionError::NotRecording));
+        assert_eq!(
+            Machine::default().begin_stop(),
+            Err(TransitionError::NotRecording)
+        );
     }
 
     #[test]
     fn successful_stop_keeps_last_recording() {
         let mut machine = recording();
         machine.begin_stop().unwrap();
-        assert_eq!(machine.status().phase, Phase::Stopping { path: "a.mp4".into() });
+        assert_eq!(
+            machine.status().phase,
+            Phase::Stopping {
+                path: "a.mp4".into()
+            }
+        );
         machine.finish(Ok(()));
         let status = machine.status();
         assert_eq!(status.phase, Phase::Idle);
