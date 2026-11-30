@@ -6,7 +6,9 @@ pub fn to_stereo(input: &[f32], channels: usize, out: &mut Vec<f32>) {
     match channels {
         0 => {}
         1 => input.iter().for_each(|&s| out.extend_from_slice(&[s, s])),
-        _ => input.chunks_exact(channels).for_each(|frame| out.extend_from_slice(&frame[..2])),
+        _ => input
+            .chunks_exact(channels)
+            .for_each(|frame| out.extend_from_slice(&frame[..2])),
     }
 }
 
@@ -18,7 +20,11 @@ pub struct Resampler {
 
 impl Resampler {
     pub fn new(from_rate: u32) -> Self {
-        Self { step: f64::from(from_rate) / f64::from(OUTPUT_RATE), pos: 0.0, prev: [0.0; 2] }
+        Self {
+            step: f64::from(from_rate) / f64::from(OUTPUT_RATE),
+            pos: 0.0,
+            prev: [0.0; 2],
+        }
     }
 
     pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
@@ -27,7 +33,11 @@ impl Resampler {
             return;
         }
         let frame = |i: isize| -> [f32; 2] {
-            if i < 0 { self.prev } else { [input[i as usize * 2], input[i as usize * 2 + 1]] }
+            if i < 0 {
+                self.prev
+            } else {
+                [input[i as usize * 2], input[i as usize * 2 + 1]]
+            }
         };
         let last = frames as isize - 1;
         while (self.pos.floor() as isize) < last {
@@ -58,7 +68,10 @@ pub fn mix_to_pcm16(tracks: &[(&[f32], f32)], samples: usize, out: &mut Vec<u8>)
     out.clear();
     out.reserve(samples * 2);
     for i in 0..samples {
-        let sum: f32 = tracks.iter().map(|(track, gain)| track.get(i).copied().unwrap_or(0.0) * gain).sum();
+        let sum: f32 = tracks
+            .iter()
+            .map(|(track, gain)| track.get(i).copied().unwrap_or(0.0) * gain)
+            .sum();
         let value = (soft_clip(sum) * f32::from(i16::MAX)) as i16;
         out.extend_from_slice(&value.to_le_bytes());
     }
@@ -69,7 +82,10 @@ mod tests {
     use super::*;
 
     fn pcm(bytes: &[u8]) -> Vec<i16> {
-        bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect()
+        bytes
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]))
+            .collect()
     }
 
     #[test]
@@ -128,7 +144,9 @@ mod tests {
     fn mix_saturates_instead_of_wrapping() {
         let mut out = Vec::new();
         mix_to_pcm16(&[(&[0.9, -0.9], 1.0), (&[0.9, -0.9], 1.0)], 2, &mut out);
-        let [high, low] = pcm(&out)[..] else { panic!("expected two samples") };
+        let [high, low] = pcm(&out)[..] else {
+            panic!("expected two samples")
+        };
         assert!(high > 32_000 && low < -32_000, "got {high} {low}");
     }
 

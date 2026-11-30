@@ -11,7 +11,14 @@ pub struct JitterBuffer {
 
 impl JitterBuffer {
     pub fn new(channels: usize, target: usize, tolerance: usize, max: usize) -> Self {
-        Self { queue: VecDeque::with_capacity(max), channels, target, tolerance, max, primed: false }
+        Self {
+            queue: VecDeque::with_capacity(max),
+            channels,
+            target,
+            tolerance,
+            max,
+            primed: false,
+        }
     }
 
     pub fn push(&mut self, samples: &[f32]) {

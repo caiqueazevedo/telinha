@@ -23,10 +23,10 @@ pub fn register_shortcut(app: &AppHandle) {
 }
 
 pub fn exclude_from_capture(window: &WebviewWindow) {
-    let result = window
-        .hwnd()
-        .map_err(|e| e.to_string())
-        .and_then(|hwnd| unsafe { SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE) }.map_err(|e| e.to_string()));
+    let result = window.hwnd().map_err(|e| e.to_string()).and_then(|hwnd| {
+        unsafe { SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE) }
+            .map_err(|e| e.to_string())
+    });
     if let Err(error) = result {
         eprintln!("telinha: não foi possível ocultar o painel da captura: {error}");
     }

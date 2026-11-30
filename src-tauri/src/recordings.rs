@@ -26,13 +26,18 @@ fn is_recording_name(name: &str) -> bool {
 
 fn newest_first(mut recordings: Vec<Recording>, limit: usize) -> Vec<Recording> {
     recordings.retain(|r| is_recording_name(&r.name));
-    recordings.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms).then_with(|| b.name.cmp(&a.name)));
+    recordings.sort_by(|a, b| {
+        b.modified_ms
+            .cmp(&a.modified_ms)
+            .then_with(|| b.name.cmp(&a.name))
+    });
     recordings.truncate(limit);
     recordings
 }
 
 fn scan(dir: &Path) -> Result<Vec<Recording>, String> {
-    let entries = std::fs::read_dir(dir).map_err(|e| format!("Não foi possível ler {}: {e}", dir.display()))?;
+    let entries = std::fs::read_dir(dir)
+        .map_err(|e| format!("Não foi possível ler {}: {e}", dir.display()))?;
     Ok(entries
         .filter_map(Result::ok)
         .filter_map(|entry| {
@@ -61,7 +66,9 @@ pub fn open_recording(app: AppHandle, name: String) -> Result<(), String> {
     if !path.is_file() {
         return Err("A gravação não existe mais.".into());
     }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -69,7 +76,11 @@ mod tests {
     use super::*;
 
     fn rec(name: &str, modified_ms: u64) -> Recording {
-        Recording { name: name.into(), bytes: 1, modified_ms }
+        Recording {
+            name: name.into(),
+            bytes: 1,
+            modified_ms,
+        }
     }
 
     #[test]
@@ -84,7 +95,12 @@ mod tests {
 
     #[test]
     fn lists_the_newest_recordings_first_up_to_the_limit() {
-        let all = vec![rec("telinha-a.mp4", 10), rec("telinha-c.mp4", 30), rec("other.mp4", 99), rec("telinha-b.mp4", 20)];
+        let all = vec![
+            rec("telinha-a.mp4", 10),
+            rec("telinha-c.mp4", 30),
+            rec("other.mp4", 99),
+            rec("telinha-b.mp4", 20),
+        ];
         let names: Vec<_> = newest_first(all, 2).into_iter().map(|r| r.name).collect();
         assert_eq!(names, ["telinha-c.mp4", "telinha-b.mp4"]);
     }

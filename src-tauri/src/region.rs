@@ -38,11 +38,20 @@ pub fn fit(selection: Selection, bounds_width: u32, bounds_height: u32) -> Optio
     };
     let (x, width) = axis(selection.x, selection.width, bounds_width);
     let (y, height) = axis(selection.y, selection.height, bounds_height);
-    (width >= MIN_SIDE && height >= MIN_SIDE).then_some(Crop { x, y, width, height })
+    (width >= MIN_SIDE && height >= MIN_SIDE).then_some(Crop {
+        x,
+        y,
+        width,
+        height,
+    })
 }
 
 pub fn output_scale(width: u32, height: u32) -> u32 {
-    1080u32.div_ceil(height).min(3840 / width).min(2160 / height).max(1)
+    1080u32
+        .div_ceil(height)
+        .min(3840 / width)
+        .min(2160 / height)
+        .max(1)
 }
 
 pub fn upscale_flip(pixels: &[u8], width: usize, scale: usize, out: &mut Vec<u8>) {
@@ -63,22 +72,51 @@ mod tests {
     use super::*;
 
     fn selection(x: i32, y: i32, width: u32, height: u32) -> Selection {
-        Selection { x, y, width, height }
+        Selection {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     #[test]
     fn selection_inside_the_monitor_is_kept() {
-        assert_eq!(fit(selection(100, 50, 640, 360), 1920, 1080), Some(Crop { x: 100, y: 50, width: 640, height: 360 }));
+        assert_eq!(
+            fit(selection(100, 50, 640, 360), 1920, 1080),
+            Some(Crop {
+                x: 100,
+                y: 50,
+                width: 640,
+                height: 360
+            })
+        );
     }
 
     #[test]
     fn odd_sides_are_rounded_down_to_even() {
-        assert_eq!(fit(selection(0, 0, 641, 361), 1920, 1080), Some(Crop { x: 0, y: 0, width: 640, height: 360 }));
+        assert_eq!(
+            fit(selection(0, 0, 641, 361), 1920, 1080),
+            Some(Crop {
+                x: 0,
+                y: 0,
+                width: 640,
+                height: 360
+            })
+        );
     }
 
     #[test]
     fn selection_past_the_edges_is_clamped() {
-        assert_eq!(fit(selection(-20, 1000, 200, 200), 1920, 1080), Some(Crop { x: 0, y: 1000, width: 180, height: 80 }));
+        assert_eq!(
+            fit(selection(-20, 1000, 200, 200), 1920, 1080),
+            Some(Crop {
+                x: 0,
+                y: 1000,
+                width: 180,
+                height: 80
+            })
+        );
     }
 
     #[test]
@@ -93,7 +131,12 @@ mod tests {
 
     #[test]
     fn crop_reports_whether_it_fits_a_frame() {
-        let crop = Crop { x: 100, y: 100, width: 200, height: 100 };
+        let crop = Crop {
+            x: 100,
+            y: 100,
+            width: 200,
+            height: 100,
+        };
         assert!(crop.fits(300, 200));
         assert!(!crop.fits(299, 200));
     }

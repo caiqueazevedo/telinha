@@ -20,7 +20,11 @@ pub struct PickedRegion {
 }
 
 #[tauri::command]
-pub async fn open_region_picker(app: AppHandle, picker: State<'_, Picker>, monitor: usize) -> Result<(), String> {
+pub async fn open_region_picker(
+    app: AppHandle,
+    picker: State<'_, Picker>,
+    monitor: usize,
+) -> Result<(), String> {
     let source = sources::monitors()?
         .into_iter()
         .find(|m| m.id == monitor)
@@ -35,18 +39,21 @@ pub async fn open_region_picker(app: AppHandle, picker: State<'_, Picker>, monit
         open.destroy().map_err(|e| e.to_string())?;
     }
     *picker.0.lock().unwrap() = Some(monitor);
-    let window = WebviewWindowBuilder::new(&app, PICKER_LABEL, WebviewUrl::App("region.html".into()))
-        .title("Selecionar região")
-        .transparent(true)
-        .decorations(false)
-        .shadow(false)
-        .resizable(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .visible(false)
-        .build()
+    let window =
+        WebviewWindowBuilder::new(&app, PICKER_LABEL, WebviewUrl::App("region.html".into()))
+            .title("Selecionar região")
+            .transparent(true)
+            .decorations(false)
+            .shadow(false)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .visible(false)
+            .build()
+            .map_err(|e| e.to_string())?;
+    window
+        .set_position(*target.position())
         .map_err(|e| e.to_string())?;
-    window.set_position(*target.position()).map_err(|e| e.to_string())?;
     window.set_size(*target.size()).map_err(|e| e.to_string())?;
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())
@@ -59,8 +66,11 @@ pub async fn finish_region_pick(
     selection: Option<Selection>,
 ) -> Result<(), String> {
     let monitor = picker.0.lock().unwrap().take();
-    let picked = monitor.zip(selection).map(|(monitor, selection)| PickedRegion { monitor, selection });
-    app.emit_to("main", SELECTED_EVENT, picked).map_err(|e| e.to_string())?;
+    let picked = monitor
+        .zip(selection)
+        .map(|(monitor, selection)| PickedRegion { monitor, selection });
+    app.emit_to("main", SELECTED_EVENT, picked)
+        .map_err(|e| e.to_string())?;
     if let Some(window) = app.get_webview_window(PICKER_LABEL) {
         window.destroy().map_err(|e| e.to_string())?;
     }
@@ -73,7 +83,15 @@ mod tests {
 
     #[test]
     fn picked_region_serializes_flat_for_the_front_end() {
-        let picked = PickedRegion { monitor: 2, selection: Selection { x: 1, y: 2, width: 30, height: 40 } };
+        let picked = PickedRegion {
+            monitor: 2,
+            selection: Selection {
+                x: 1,
+                y: 2,
+                width: 30,
+                height: 40,
+            },
+        };
         assert_eq!(
             serde_json::to_string(&picked).unwrap(),
             r#"{"monitor":2,"x":1,"y":2,"width":30,"height":40}"#

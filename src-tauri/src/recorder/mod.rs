@@ -22,8 +22,13 @@ pub struct Recorder {
 }
 
 pub(crate) fn output_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().video_dir().map_err(|e| e.to_string())?.join(paths::OUTPUT_SUBDIR);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Não foi possível criar {}: {e}", dir.display()))?;
+    let dir = app
+        .path()
+        .video_dir()
+        .map_err(|e| e.to_string())?
+        .join(paths::OUTPUT_SUBDIR);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Não foi possível criar {}: {e}", dir.display()))?;
     Ok(dir)
 }
 
@@ -34,8 +39,13 @@ fn publish(app: &AppHandle, status: Status) -> Status {
 
 fn primary_monitor() -> Result<Target, String> {
     let monitors = sources::monitors()?;
-    let id = monitors.iter().find(|m| m.primary).or(monitors.first()).map(|m| m.id);
-    id.map(|monitor| Target::Monitor { monitor }).ok_or_else(|| "Nenhum monitor encontrado.".into())
+    let id = monitors
+        .iter()
+        .find(|m| m.primary)
+        .or(monitors.first())
+        .map(|m| m.id);
+    id.map(|monitor| Target::Monitor { monitor })
+        .ok_or_else(|| "Nenhum monitor encontrado.".into())
 }
 
 #[tauri::command]
@@ -63,7 +73,9 @@ pub async fn start_recording(
     match path {
         Ok((path, session)) => {
             *recorder.session.lock().unwrap() = Some(session);
-            machine.start(path, now.timestamp_millis()).map_err(|e| e.to_string())?;
+            machine
+                .start(path, now.timestamp_millis())
+                .map_err(|e| e.to_string())?;
             Ok(publish(&app, machine.status()))
         }
         Err(error) => {
@@ -75,7 +87,10 @@ pub async fn start_recording(
 }
 
 #[tauri::command]
-pub async fn stop_recording(app: AppHandle, recorder: State<'_, Recorder>) -> Result<Status, String> {
+pub async fn stop_recording(
+    app: AppHandle,
+    recorder: State<'_, Recorder>,
+) -> Result<Status, String> {
     let session = {
         let mut machine = recorder.machine.lock().unwrap();
         machine.begin_stop().map_err(|e| e.to_string())?;
@@ -97,5 +112,7 @@ pub async fn stop_recording(app: AppHandle, recorder: State<'_, Recorder>) -> Re
 #[tauri::command]
 pub fn open_output_dir(app: AppHandle) -> Result<(), String> {
     let dir = output_dir(&app)?;
-    app.opener().open_path(dir.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
 }

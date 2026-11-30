@@ -4,14 +4,15 @@ use std::time::Instant;
 
 use windows_capture::capture::{CaptureControl, Context, GraphicsCaptureApiHandler};
 use windows_capture::encoder::{
-    AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder, VideoSettingsSubType,
+    AudioSettingsBuilder, ContainerSettingsBuilder, VideoEncoder, VideoSettingsBuilder,
+    VideoSettingsSubType,
 };
 use windows_capture::frame::Frame;
 use windows_capture::graphics_capture_api::InternalCaptureControl;
 use windows_capture::monitor::Monitor;
 use windows_capture::settings::{
-    ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings, GraphicsCaptureItemType,
-    MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings,
+    ColorFormat, CursorCaptureSettings, DirtyRegionSettings, DrawBorderSettings,
+    GraphicsCaptureItemType, MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings,
 };
 use windows_capture::window::Window;
 
@@ -42,8 +43,12 @@ pub struct EncoderConfig {
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Target {
-    Monitor { monitor: usize },
-    Window { id: String },
+    Monitor {
+        monitor: usize,
+    },
+    Window {
+        id: String,
+    },
     Region {
         monitor: usize,
         #[serde(flatten)]
@@ -78,7 +83,15 @@ impl GraphicsCaptureApiHandler for Capture {
     type Error = BoxError;
 
     fn new(ctx: Context<Self::Flags>) -> Result<Self, Self::Error> {
-        let EncoderConfig { width, height, path, audio, clock, crop, scale } = ctx.flags;
+        let EncoderConfig {
+            width,
+            height,
+            path,
+            audio,
+            clock,
+            crop,
+            scale,
+        } = ctx.flags;
         let video = VideoSettingsBuilder::new(width, height)
             .sub_type(VideoSettingsSubType::H264)
             .frame_rate(FRAME_RATE)
@@ -89,12 +102,32 @@ impl GraphicsCaptureApiHandler for Capture {
             ContainerSettingsBuilder::new(),
             path,
         )?;
-        Ok(Self { encoder: Some(encoder), clock, crop, scale: scale as usize, unpadded: Vec::new(), flipped: Vec::new() })
+        Ok(Self {
+            encoder: Some(encoder),
+            clock,
+            crop,
+            scale: scale as usize,
+            unpadded: Vec::new(),
+            flipped: Vec::new(),
+        })
     }
 
-    fn on_frame_arrived(&mut self, frame: &mut Frame, _control: InternalCaptureControl) -> Result<(), Self::Error> {
-        let Self { encoder, clock, crop, scale, unpadded, flipped } = self;
-        let Some(encoder) = encoder.as_mut() else { return Ok(()) };
+    fn on_frame_arrived(
+        &mut self,
+        frame: &mut Frame,
+        _control: InternalCaptureControl,
+    ) -> Result<(), Self::Error> {
+        let Self {
+            encoder,
+            clock,
+            crop,
+            scale,
+            unpadded,
+            flipped,
+        } = self;
+        let Some(encoder) = encoder.as_mut() else {
+            return Ok(());
+        };
         match crop {
             None => encoder.send_frame(frame)?,
             Some(crop) if !crop.fits(frame.width(), frame.height()) => return Ok(()),
@@ -112,11 +145,15 @@ impl GraphicsCaptureApiHandler for Capture {
 }
 
 fn monitor(id: usize) -> Result<Monitor, String> {
-    Monitor::from_index(id).map_err(|_| "Monitor não encontrado. Atualize a lista de fontes.".to_string())
+    Monitor::from_index(id)
+        .map_err(|_| "Monitor não encontrado. Atualize a lista de fontes.".to_string())
 }
 
 fn monitor_size(monitor: &Monitor) -> Result<(u32, u32), String> {
-    Ok((monitor.width().map_err(|e| e.to_string())?, monitor.height().map_err(|e| e.to_string())?))
+    Ok((
+        monitor.width().map_err(|e| e.to_string())?,
+        monitor.height().map_err(|e| e.to_string())?,
+    ))
 }
 
 fn launch<T>(item: T, config: EncoderConfig) -> Result<CaptureControl<Capture, BoxError>, String>
@@ -137,7 +174,10 @@ where
 }
 
 fn window_side(value: Result<i32, windows_capture::window::Error>) -> Result<u32, String> {
-    value.ok().and_then(|v| u32::try_from(v).ok()).ok_or_else(|| "Tamanho da janela indisponível.".into())
+    value
+        .ok()
+        .and_then(|v| u32::try_from(v).ok())
+        .ok_or_else(|| "Tamanho da janela indisponível.".into())
 }
 
 pub struct Session {
@@ -168,15 +208,21 @@ impl Session {
                 let hwnd: usize = id.parse().map_err(|_| "Janela inválida.".to_string())?;
                 let window = Window::from_raw_hwnd(hwnd as *mut std::ffi::c_void);
                 if !window.is_valid() {
-                    return Err("A janela não está mais disponível. Atualize a lista de fontes.".into());
+                    return Err(
+                        "A janela não está mais disponível. Atualize a lista de fontes.".into(),
+                    );
                 }
                 let (width, height) = (window_side(window.width())?, window_side(window.height())?);
                 launch(window, config(width, height, None, 1))?
             }
-            Target::Region { monitor: id, selection } => {
+            Target::Region {
+                monitor: id,
+                selection,
+            } => {
                 let monitor = monitor(id)?;
                 let (width, height) = monitor_size(&monitor)?;
-                let crop = region::fit(selection, width, height).ok_or("A região selecionada é pequena demais.")?;
+                let crop = region::fit(selection, width, height)
+                    .ok_or("A região selecionada é pequena demais.")?;
                 let scale = region::output_scale(crop.width, crop.height);
                 launch(monitor, config(crop.width, crop.height, Some(crop), scale))?
             }
@@ -184,10 +230,12 @@ impl Session {
         let handler = control.callback();
         let capture = if audio.any() {
             let sink_handler = handler.clone();
-            let sink = Box::new(move |pcm: &[u8]| match sink_handler.lock().encoder.as_mut() {
-                Some(encoder) => encoder.send_audio_buffer(pcm, 0).map_err(|e| e.to_string()),
-                None => Ok(()),
-            });
+            let sink = Box::new(
+                move |pcm: &[u8]| match sink_handler.lock().encoder.as_mut() {
+                    Some(encoder) => encoder.send_audio_buffer(pcm, 0).map_err(|e| e.to_string()),
+                    None => Ok(()),
+                },
+            );
             match AudioCapture::start(audio.mic, audio.system, clock, sink) {
                 Ok(capture) => Some(capture),
                 Err(error) => {
@@ -198,14 +246,27 @@ impl Session {
         } else {
             None
         };
-        Ok(Self { control, handler, audio: capture })
+        Ok(Self {
+            control,
+            handler,
+            audio: capture,
+        })
     }
 
     pub fn stop(self) -> Result<(), String> {
         let audio = self.audio.map_or(Ok(()), AudioCapture::stop);
-        self.control.stop().map_err(|e| format!("Falha ao parar a captura: {e}"))?;
-        let encoder = self.handler.lock().encoder.take().ok_or("Encoder já finalizado.")?;
-        encoder.finish().map_err(|e| format!("Falha ao finalizar o vídeo: {e}"))?;
+        self.control
+            .stop()
+            .map_err(|e| format!("Falha ao parar a captura: {e}"))?;
+        let encoder = self
+            .handler
+            .lock()
+            .encoder
+            .take()
+            .ok_or("Encoder já finalizado.")?;
+        encoder
+            .finish()
+            .map_err(|e| format!("Falha ao finalizar o vídeo: {e}"))?;
         audio
     }
 }
@@ -223,8 +284,19 @@ mod tests {
     #[test]
     #[ignore]
     fn records_region() {
-        let selection = Selection { x: 100, y: 100, width: 640, height: 360 };
-        record(Target::Region { monitor: 1, selection }, "probe-region.mp4");
+        let selection = Selection {
+            x: 100,
+            y: 100,
+            width: 640,
+            height: 360,
+        };
+        record(
+            Target::Region {
+                monitor: 1,
+                selection,
+            },
+            "probe-region.mp4",
+        );
     }
 
     #[test]
@@ -245,22 +317,36 @@ mod tests {
         let target: Target = serde_json::from_str(json).unwrap();
         assert!(matches!(
             target,
-            Target::Region { monitor: 2, selection: Selection { x: 10, y: 20, width: 300, height: 200 } }
+            Target::Region {
+                monitor: 2,
+                selection: Selection {
+                    x: 10,
+                    y: 20,
+                    width: 300,
+                    height: 200
+                }
+            }
         ));
         let target: Target = serde_json::from_str(r#"{"kind":"window","id":"1234"}"#).unwrap();
         assert!(matches!(target, Target::Window { id } if id == "1234"));
     }
 
     fn record(target: Target, name: &str) {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join(name);
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(name);
         let _ = std::fs::remove_file(&path);
         let audio = std::env::var("TELINHA_PROBE_AUDIO").map_or_else(
             |_| AudioOptions::default(),
             |_| {
                 use cpal::traits::{DeviceTrait, HostTrait};
                 let host = cpal::default_host();
-                let id = |d: Option<cpal::Device>| d.and_then(|d| d.id().ok()).map(|id| id.to_string());
-                AudioOptions { mic: id(host.default_input_device()), system: id(host.default_output_device()) }
+                let id =
+                    |d: Option<cpal::Device>| d.and_then(|d| d.id().ok()).map(|id| id.to_string());
+                AudioOptions {
+                    mic: id(host.default_input_device()),
+                    system: id(host.default_output_device()),
+                }
             },
         );
         let session = Session::start(&path, target, audio).unwrap();
