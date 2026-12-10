@@ -30,6 +30,20 @@ export function nextMotion(checked, systemReduces) {
   return systemReduces ? "on" : undefined;
 }
 
+export const THEME_KEY = "tools-theme";
+
+export function bindThemeToggle(root, toggle, storage) {
+  const sync = () => toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
+  sync();
+  toggle.addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try {
+      storage().setItem(THEME_KEY, root.dataset.theme);
+    } catch {}
+    sync();
+  });
+}
+
 export function motionChecked(prefs, systemReduces) {
   return prefs.motion === "off" || (!prefs.motion && systemReduces);
 }
