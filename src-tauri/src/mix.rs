@@ -1,20 +1,17 @@
-//! Pure audio helpers: channel conversion, resampling to the encoder rate and mixing to PCM16.
-
 pub const OUTPUT_RATE: u32 = 48_000;
 pub const OUTPUT_CHANNELS: usize = 2;
 
-/// Converts interleaved frames with `channels` channels to interleaved stereo.
 pub fn to_stereo(input: &[f32], channels: usize, out: &mut Vec<f32>) {
     out.clear();
     match channels {
         0 => {}
         1 => input.iter().for_each(|&s| out.extend_from_slice(&[s, s])),
-        _ => input.chunks_exact(channels).for_each(|frame| out.extend_from_slice(&frame[..2])),
+        _ => input
+            .chunks_exact(channels)
+            .for_each(|frame| out.extend_from_slice(&frame[..2])),
     }
 }
 
-/// Streaming linear resampler for interleaved stereo. Keeps state across calls so
-/// consecutive device buffers join without clicks.
 pub struct Resampler {
     step: f64,
     pos: f64,
@@ -23,18 +20,24 @@ pub struct Resampler {
 
 impl Resampler {
     pub fn new(from_rate: u32) -> Self {
-        Self { step: f64::from(from_rate) / f64::from(OUTPUT_RATE), pos: 0.0, prev: [0.0; 2] }
+        Self {
+            step: f64::from(from_rate) / f64::from(OUTPUT_RATE),
+            pos: 0.0,
+            prev: [0.0; 2],
+        }
     }
 
-    /// Appends the resampled frames of `input` (stereo) to `out`.
     pub fn process(&mut self, input: &[f32], out: &mut Vec<f32>) {
         let frames = input.len() / OUTPUT_CHANNELS;
         if frames == 0 {
             return;
         }
-        // Frame -1 is the last frame of the previous call.
         let frame = |i: isize| -> [f32; 2] {
-            if i < 0 { self.prev } else { [input[i as usize * 2], input[i as usize * 2 + 1]] }
+            if i < 0 {
+                self.prev
+            } else {
+                [input[i as usize * 2], input[i as usize * 2 + 1]]
+            }
         };
         let last = frames as isize - 1;
         while (self.pos.floor() as isize) < last {
@@ -50,10 +53,8 @@ impl Resampler {
     }
 }
 
-/// Level above which peaks are bent smoothly towards full scale instead of clipped flat.
 const SOFT_KNEE: f32 = 0.9;
 
-/// Leaves the signal untouched up to the knee, then saturates along a tanh curve that never exceeds 1.
 pub fn soft_clip(sample: f32) -> f32 {
     let magnitude = sample.abs();
     if magnitude <= SOFT_KNEE {
@@ -63,13 +64,14 @@ pub fn soft_clip(sample: f32) -> f32 {
     (SOFT_KNEE + headroom * ((magnitude - SOFT_KNEE) / headroom).tanh()).copysign(sample)
 }
 
-/// Sums tracks with their gains and writes little-endian PCM16. Tracks shorter than
-/// `samples` are padded with silence.
 pub fn mix_to_pcm16(tracks: &[(&[f32], f32)], samples: usize, out: &mut Vec<u8>) {
     out.clear();
     out.reserve(samples * 2);
     for i in 0..samples {
-        let sum: f32 = tracks.iter().map(|(track, gain)| track.get(i).copied().unwrap_or(0.0) * gain).sum();
+        let sum: f32 = tracks
+            .iter()
+            .map(|(track, gain)| track.get(i).copied().unwrap_or(0.0) * gain)
+            .sum();
         let value = (soft_clip(sum) * f32::from(i16::MAX)) as i16;
         out.extend_from_slice(&value.to_le_bytes());
     }
@@ -80,7 +82,10 @@ mod tests {
     use super::*;
 
     fn pcm(bytes: &[u8]) -> Vec<i16> {
-        bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect()
+        bytes
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]))
+            .collect()
     }
 
     #[test]
@@ -139,7 +144,9 @@ mod tests {
     fn mix_saturates_instead_of_wrapping() {
         let mut out = Vec::new();
         mix_to_pcm16(&[(&[0.9, -0.9], 1.0), (&[0.9, -0.9], 1.0)], 2, &mut out);
-        let [high, low] = pcm(&out)[..] else { panic!("expected two samples") };
+        let [high, low] = pcm(&out)[..] else {
+            panic!("expected two samples")
+        };
         assert!(high > 32_000 && low < -32_000, "got {high} {low}");
     }
 

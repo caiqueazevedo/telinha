@@ -15,18 +15,24 @@ pub struct AudioDevices {
     pub outputs: Vec<AudioDevice>,
 }
 
-fn describe(devices: impl Iterator<Item = cpal::Device>, default: Option<cpal::Device>) -> Vec<AudioDevice> {
+fn describe(
+    devices: impl Iterator<Item = cpal::Device>,
+    default: Option<cpal::Device>,
+) -> Vec<AudioDevice> {
     let default_id = default.and_then(|d| d.id().ok()).map(|id| id.to_string());
     devices
         .filter_map(|device| {
             let id = device.id().ok()?.to_string();
             let name = device.description().ok()?.name().to_string();
-            Some(AudioDevice { is_default: default_id.as_deref() == Some(id.as_str()), id, name })
+            Some(AudioDevice {
+                is_default: default_id.as_deref() == Some(id.as_str()),
+                id,
+                name,
+            })
         })
         .collect()
 }
 
-/// Lists microphones and playback devices (the latter are recorded through WASAPI loopback).
 #[tauri::command]
 pub fn list_audio_devices() -> Result<AudioDevices, String> {
     let host = cpal::default_host();
