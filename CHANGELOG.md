@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-12-10
+
+### Added
+- Landing page at https://tools.codes/telinha/ with the installer download, SEO metadata and an accessibility panel and statement.
+- Landing follows the tools.codes design: hub header and footer, light/dark theme toggle shared with the rest of the site, Telinha red as accent.
+
+### Changed
+- Checkboxes and selects are styled for the dark theme, and native option popups follow the colour scheme.
+- Source, config and workflow files no longer carry comments, guarded by a test; the Tauri crate is formatted with cargo fmt.
+
 ## [1.0.0] - 2026-11-07
 
 First release of the Windows recorder MVP.
