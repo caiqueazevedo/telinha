@@ -1,4 +1,12 @@
-import { KEYS, LEGACY_KEY, STORAGE_KEY, motionChecked, nextMotion, parsePrefs } from "./a11y-prefs.js";
+import {
+  KEYS,
+  LEGACY_KEY,
+  STORAGE_KEY,
+  bindThemeToggle,
+  motionChecked,
+  nextMotion,
+  parsePrefs,
+} from "./a11y-prefs.js";
 
 const VLIBRAS_APP = "https://vlibras.gov.br/app";
 
@@ -109,6 +117,9 @@ const apply = () => {
 };
 
 apply();
+
+const themeToggle = document.querySelector("[data-theme-toggle]");
+if (themeToggle) bindThemeToggle(root, themeToggle, () => localStorage);
 
 const dialog = document.querySelector("[data-a11y]");
 const form = document.querySelector("[data-a11y-form]");

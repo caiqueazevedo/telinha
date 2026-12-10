@@ -1,5 +1,10 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+
+const HUB_THEME_SCRIPT =
+  '(() => { const r = document.documentElement; let t; try { t = localStorage.getItem("tools-theme"); } catch {} r.dataset.theme = t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();';
+const HUB_THEME_SCRIPT_HASH = "6vK/Z/0CmK4xMLyATbCc5ZOhmmfmyAyzKKkcTAihAz8=";
 import { KEYS, OPTIONS } from "./a11y-prefs.js";
 import { downloadUrl, installerFiles, release } from "./release.js";
 
@@ -25,10 +30,56 @@ describe.each(PAGES)("$file", ({ file, url }) => {
 
   it("applies saved preferences before paint with the same keys as the panel", () => {
     const inline = [...doc.head.querySelectorAll("script:not([src]):not([type])")].map((s) => s.textContent);
-    expect(inline).toHaveLength(1);
-    expect(inline[0]).toContain('"tools-a11y"');
-    const keys = JSON.parse(inline[0].match(/for \(const k of (\[[^\]]+\])/)[1]);
+    expect(inline).toHaveLength(2);
+    const prefs = inline.filter((source) => source.includes('"tools-a11y"'));
+    expect(prefs).toHaveLength(1);
+    const keys = JSON.parse(prefs[0].match(/for \(const k of (\[[^\]]+\])/)[1]);
     expect(keys).toEqual(KEYS);
+  });
+
+  it("runs the hub's pre-paint theme script byte for byte, before any stylesheet", () => {
+    const inline = [...doc.head.querySelectorAll("script:not([src]):not([type])")];
+    const theme = inline.find((script) => script.textContent.includes('"tools-theme"'));
+    expect(theme.textContent).toBe(HUB_THEME_SCRIPT);
+    expect(createHash("sha256").update(theme.textContent).digest("base64")).toBe(HUB_THEME_SCRIPT_HASH);
+    const order = [...doc.head.children];
+    const firstStylesheet = order.findIndex((el) => el.matches('link[rel="stylesheet"], style'));
+    expect(firstStylesheet).toBeGreaterThan(-1);
+    expect(order.indexOf(theme)).toBeLessThan(firstStylesheet);
+    expect(html).toContain(`<script>${HUB_THEME_SCRIPT}</script>`);
+  });
+
+  it("offers a labelled theme toggle next to the accessibility button", () => {
+    const toggle = doc.querySelector("[data-theme-toggle]");
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle.getAttribute("type")).toBe("button");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.querySelector(".sr-only").textContent).toBe("Tema escuro");
+    for (const svg of toggle.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(toggle.closest(".top")).not.toBeNull();
+    expect(doc.querySelector(".top [data-a11y-open]")).not.toBeNull();
+  });
+
+  it("uses the hub chrome: sticky top bar, navy band and navy footer", () => {
+    expect(doc.querySelector("header.top .top-row .brand .brand-mark")).not.toBeNull();
+    expect(doc.querySelector("header.top nav.nav[aria-label='Principal']")).not.toBeNull();
+    expect(doc.querySelector("main .hero, main .page-head")).not.toBeNull();
+    expect(doc.querySelector("footer.foot .foot-row")).not.toBeNull();
+    expect(doc.querySelector("footer.foot").textContent).toContain("telinha · gravador de tela para Windows");
+    expect(doc.querySelector("footer.foot a").textContent).toBe("Declaração de acessibilidade");
+  });
+
+  it("links only to files it ships and to the GitHub project", () => {
+    const refs = [
+      ...doc.querySelectorAll(
+        "[src], link[rel='stylesheet'], link[rel='icon'], link[rel='apple-touch-icon'], link[rel='manifest'], body [href]",
+      ),
+    ].map((el) => el.getAttribute("src") ?? el.getAttribute("href"));
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      expect(ref.startsWith("/"), ref).toBe(false);
+      if (/^https?:/.test(ref)) expect(ref.startsWith("https://github.com/caiqueazevedo/telinha/"), ref).toBe(true);
+    }
   });
 
   it("offers only valid values in the accessibility panel", () => {
