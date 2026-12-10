@@ -1,5 +1,3 @@
-//! Capture sources the user can pick: monitors and top-level windows.
-
 use serde::Serialize;
 use windows_capture::monitor::Monitor;
 use windows_capture::window::Window;
@@ -9,7 +7,6 @@ use crate::region::MIN_SIDE;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MonitorSource {
-    /// One-based position in the enumeration, as `Monitor::from_index` expects.
     pub id: usize,
     pub name: String,
     pub device_name: String,
@@ -21,7 +18,6 @@ pub struct MonitorSource {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowSource {
-    /// The HWND as a decimal string, so JS numbers never round it.
     pub id: String,
     pub title: String,
     pub process: String,
@@ -66,8 +62,12 @@ pub fn windows() -> Result<Vec<WindowSource>, String> {
                 return None;
             }
             let title = window.title().ok().filter(|t| !t.trim().is_empty())?;
-            let width = u32::try_from(window.width().ok()?).ok().filter(|w| *w >= MIN_SIDE)?;
-            let height = u32::try_from(window.height().ok()?).ok().filter(|h| *h >= MIN_SIDE)?;
+            let width = u32::try_from(window.width().ok()?)
+                .ok()
+                .filter(|w| *w >= MIN_SIDE)?;
+            let height = u32::try_from(window.height().ok()?)
+                .ok()
+                .filter(|h| *h >= MIN_SIDE)?;
             Some(WindowSource {
                 id: (window.as_raw_hwnd() as usize).to_string(),
                 title,
@@ -81,14 +81,16 @@ pub fn windows() -> Result<Vec<WindowSource>, String> {
 
 #[tauri::command]
 pub fn list_sources() -> Result<Sources, String> {
-    Ok(Sources { monitors: monitors()?, windows: windows()? })
+    Ok(Sources {
+        monitors: monitors()?,
+        windows: windows()?,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Needs a real desktop session.
     #[test]
     #[ignore]
     fn lists_at_least_the_primary_monitor() {
