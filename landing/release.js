@@ -1,6 +1,6 @@
 export const release = {
   productName: "Telinha",
-  version: "1.0.0",
+  version: "1.1.0",
   repo: "caiqueazevedo/telinha",
   siteUrl: "https://tools.codes/telinha/",
 };

@@ -1,6 +1,6 @@
 [package]
 name = "telinha"
-version = "1.0.0"
+version = "1.1.0"
 description = "Desktop screen recorder"
 authors = ["Caique Azevedo"]
 edition = "2024"
